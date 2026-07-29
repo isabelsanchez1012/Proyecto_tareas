@@ -1,0 +1,46 @@
+#Dependencias
+node_modules/
+
+#Variables de entorno
+
+
+#Uploads
+uploads/
+
+#Builds
+dist/
+build/
+
+# Cache
+.Cache/
+
+# Logs
+Logs/
+*.Log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Temporales
+tmp/
+temp/
+*.tmp
+
+# IDESs
+.vscode/
+.idea/
+
+# Sistema opertaivo
+.DS_Store
+Thumbs.db 
+
+# Docker
+docker-data/
+*.pid
+
+# cobertura
+coverage/
+
+#configuracion sensible
+config/secrets.js
