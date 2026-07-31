@@ -2,7 +2,7 @@
 node_modules/
 
 #Variables de entorno
-
+package-lock.json
 
 #Uploads
 uploads/
@@ -27,7 +27,7 @@ tmp/
 temp/
 *.tmp
 
-# IDESs
+# IDEs
 .vscode/
 .idea/
 
