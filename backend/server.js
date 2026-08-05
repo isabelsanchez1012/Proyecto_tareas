@@ -2,7 +2,6 @@
 const http = require('http');
 // Importamos la version nativa de promesas del driver para poder usar async/await de forma limpia
 const mysql = require('mysql2/promise');
-const { stringify } = require('querystring');
 
 // 2. CONFIGURACION DE LA CONEXION A MYSQL
 // Creamos un "Pool" de conexiones directas a la base de datos real
@@ -115,7 +114,73 @@ if (req.url.startsWith('/tasks/') && req.method === 'PUT') {
             if (rows[0].author !== author) {
                 res.writeHead(403, { 'content-Type': 'application/json' });
                 res.end(JSON,stringify({ status: 'error', message: 'No autorizado. La tarea es de ${rows[0].author}' }));
+            return;
             }
-        }
-    })
+
+            // 3. Ejecutar la actualizacion directa en MySQL con marcadores (?)
+            const sql = 'UPDATE tasks SET title = ?, decsription = ?, is_completed = ? WHERE id = ?';
+            await pool.query(sql, [title, description || null, is_completed,taskId]);
+
+            res.writeHead(200, { 'content-Type': 'application/json' });
+            res.end(JSON.stringify({ status: 'success', data: null }));
+        } catch (error) {
+            res.writeHead(500, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ status: 'error', message: 'Error en MySQL:' + error.message }));
+            }
+    });
+    return;
 }
+
+
+// RUTA 4: Eliminar tarea (DELETE /tasks/:id)
+if (req.url.startsWith('/tasks/') && req.method === 'DELETE') {
+    const urlParts = req.url.split('/');
+    const taskId = parseInt(urlParts[2]);
+
+    let body = '';
+    req.on('data', chunk => { body += chunk.toString();});
+
+    req.on('end', async () => {
+        try {
+            const {author} = JSON.parse(body);
+
+            // Paso A:Consultar a MySQL si la tarea existe y quien es el dueño
+            const[rows] = await pool.query('SELECT author FROM tasks WHERE id = ?', [taskId]);
+
+            if (rows.length === 0) {
+                res.writeHead(404, { 'content-Type': 'appílcation/json' });
+                res.end(JSON.stringify({ status: 'error', message: 'La tarea no existe en la BD'}));
+            return;
+            }
+
+            const taks = rows[0];
+
+            // Logica de proteccion: Comparamos el autor del JSON con el author de la fila de MySQL
+        if (task.author !== author) {
+            res.writeHead(403, { 'content-Type': 'application/json' });
+            res.end(JSON.stringify({ status: 'error, message: `No autorizado. La tarea le pertenece a ${task.author}`}));
+            return;       
+        }
+        
+        // Paso B: Si pasa el filtro, ejecutamos el borrado fisico en la tabla 
+        await pool.query('DELETE FROM tasks WHERE id = ?', [taskId]);
+
+        res.writeHead(200, { 'content-Type': 'application/json' });
+        res.end(JSON.stringify({ status: 'success', data: null }));
+    } catch (error) {
+        res.writeHead(500, { 'Content-Type': 'application/json'});
+        res.end(JSON.stringify({ status: 'error', message: 'Fallo al eliminar de la BD:' + error.message}));
+    }
+    });
+    return;
+}
+
+// 404 - Ruta no encontrada
+res.writeHead(404, { 'content-Type': 'application/json' });
+res.end(JSON.stringify({ status: 'error', message: 'Endpoint no encontrado'}));
+}));
+
+const PORT = 3000;
+server.listen(PORT, () => {
+    console.log(`Servidor Vanilla con MySQL real corriendo en http://localhost:${PORT}`);   
+});
